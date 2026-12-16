@@ -12,10 +12,12 @@ import java.util.Optional;
 public class PersonController {
 
     PersonRepository repository;
+    PersonService service;
 
     @Autowired
-    public PersonController(PersonRepository repository) {
+    public PersonController(PersonRepository repository, PersonService service) {
         this.repository = repository;
+        this.service = service;
     }
 
 
@@ -46,6 +48,31 @@ public class PersonController {
     public ResponseEntity<Void> deletePersonBYId(@PathVariable Long id) {
         this.repository.deleteById(id);
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
+    }
+
+    @PutMapping("/api/persons/{id}")
+    public ResponseEntity<Person> updatePersonById(@RequestBody Person updatedPerson,
+                                                   @PathVariable Long id){
+
+        // Check if id exists, if not, bail out returning NOT_FOUND (404)
+        Person originalPerson = this.repository.findById(id).orElse(null);
+        if (originalPerson == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+
+        // if updated person object from body is not complete,
+        // also bail, returning BAD_REQUEST (400)
+        if (updatedPerson.getName() == null || updatedPerson.getAge() == 0) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+        }
+
+        originalPerson.setName(updatedPerson.getName());
+        originalPerson.setAge(updatedPerson.getAge());
+
+
+
+        this.repository.save(originalPerson);
+        return ResponseEntity.status(HttpStatus.OK).body(originalPerson);
     }
 
 }
