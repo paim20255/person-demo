@@ -12,12 +12,10 @@ import java.util.Optional;
 @RestController
 public class PersonController {
 
-    PersonRepository repository;
     PersonService service;
 
     @Autowired
     public PersonController(PersonRepository repository, PersonService service) {
-        this.repository = repository;
         this.service = service;
     }
 
@@ -31,24 +29,29 @@ public class PersonController {
 
     @GetMapping("/api/persons/{id}")
     public Person getPersonById(@PathVariable Long id) {
-        Optional<Person> optionalPerson = this.repository.findById(id);
-
-        if (optionalPerson.isPresent()) {
-            return optionalPerson.get();
-        } else {
-            return null;
-        }
-
+        // TODO: fix status code for not foud.
+        return this.service.getPersonById(id);
     }
 
     @PostMapping("/api/persons")
-    public Person createPerson(@RequestBody Person person) {
-        return this.repository.save(person);
+    public ResponseEntity<Person> createPerson(@RequestBody Person person) {
+
+        if (person.getId() != null) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+        }
+
+        Person createPerson = this.service.createPerson(person);
+        return ResponseEntity.status(HttpStatus.CREATED).body(createPerson);
     }
 
     @DeleteMapping("/api/persons/{id}")
     public ResponseEntity<Void> deletePersonBYId(@PathVariable Long id) {
-        this.repository.deleteById(id);
+        try {
+            this.service.deletePersonBYId(id);
+        } catch (EntityNotFoundException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 
