@@ -1,5 +1,6 @@
 package com.pluralsight.persondemo;
 
+import jakarta.persistence.EntityNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -32,8 +33,7 @@ public class PersonController {
 
         if (optionalPerson.isPresent()) {
             return optionalPerson.get();
-        }
-        else {
+        } else {
             return null;
         }
 
@@ -41,7 +41,7 @@ public class PersonController {
 
     @PostMapping("/api/persons")
     public Person createPerson(@RequestBody Person person) {
-       return this.repository.save(person);
+        return this.repository.save(person);
     }
 
     @DeleteMapping("/api/persons/{id}")
@@ -52,12 +52,11 @@ public class PersonController {
 
     @PutMapping("/api/persons/{id}")
     public ResponseEntity<Person> updatePersonById(@RequestBody Person updatedPerson,
-                                                   @PathVariable Long id){
+                                                   @PathVariable Long id) {
 
-        // Check if id exists, if not, bail out returning NOT_FOUND (404)
-        Person originalPerson = this.repository.findById(id).orElse(null);
-        if (originalPerson == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        // doesn't match the ID on the path variable... EXPLODE!!!!
+        if (updatedPerson.getId() != null && !updatedPerson.getId().equals(id)) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }
 
         // if updated person object from body is not complete,
@@ -66,13 +65,16 @@ public class PersonController {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }
 
-        originalPerson.setName(updatedPerson.getName());
-        originalPerson.setAge(updatedPerson.getAge());
+        Person savedPerson = null;
+        try {
+            savedPerson = this.service.updatePerson(updatedPerson, id);
+        } catch (EntityNotFoundException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+
+        return ResponseEntity.status(HttpStatus.OK).body(savedPerson);
 
 
-
-        this.repository.save(originalPerson);
-        return ResponseEntity.status(HttpStatus.OK).body(originalPerson);
     }
 
 }
