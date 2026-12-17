@@ -23,8 +23,10 @@ public class PersonController {
 
 
     @GetMapping("/api/persons")
-    public List<Person> getAllPeople() {
-        return repository.findAll();
+    public ResponseEntity<List<Person>> getAllPeople() {
+        List<Person> people = this.service.getAllPeople();
+
+        return ResponseEntity.status(HttpStatus.I_AM_A_TEAPOT).body(people);
     }
 
     @GetMapping("/api/persons/{id}")
