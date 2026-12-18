@@ -15,7 +15,7 @@ public class PersonController {
     PersonService service;
 
     @Autowired
-    public PersonController(PersonRepository repository, PersonService service) {
+    public PersonController(PersonService service) {
         this.service = service;
     }
 
@@ -28,9 +28,16 @@ public class PersonController {
     }
 
     @GetMapping("/api/persons/{id}")
-    public Person getPersonById(@PathVariable Long id) {
+    public ResponseEntity<Person> getPersonById(@PathVariable Long id) {
         // TODO: fix status code for not foud.
-        return this.service.getPersonById(id);
+        Person person;
+        try {
+           person = this.service.getPersonById(id);
+        }
+        catch (EntityNotFoundException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+        return ResponseEntity.status(HttpStatus.OK).body(person);
     }
 
     @PostMapping("/api/persons")
